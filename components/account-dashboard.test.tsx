@@ -176,3 +176,45 @@ it("shows sign-out errors and signs out through the existing API", async () => {
   await waitFor(() => expect(state.push).toHaveBeenCalledWith("/shop"));
   expect(state.setUser).toHaveBeenCalledWith(null);
 });
+
+it("shows customer cake bookings and quotations alongside order cards", async () => {
+  vi.mocked(api.request).mockImplementation(async (path) =>
+    path === "/me/cake-bookings/summary"
+      ? { total_bookings: 123, pending_quotations: 4 }
+      : { items: [order], total: 7 },
+  );
+  mount();
+  const cake = await screen.findByRole("link", { name: /123\s*Cake bookings/ });
+  const quotes = screen.getByRole("link", { name: /4\s*Pending quotations/ });
+  expect(cake.getAttribute("href")).toBe("/account/cakes");
+  expect(quotes.getAttribute("href")).toBe("/account/cakes?status=quoted");
+  expect(screen.getByRole("link", { name: /7\s*Total orders/ })).toBeTruthy();
+});
+it("keeps order cards usable when cake counts fail and retries cake counts", async () => {
+  let failed = true;
+  vi.mocked(api.request).mockImplementation(async (path) => {
+    if (path === "/me/cake-bookings/summary") {
+      if (failed) throw new Error("Cake totals unavailable");
+      return { total_bookings: 0, pending_quotations: 0 };
+    }
+    return { items: [], total: 0 };
+  });
+  mount();
+  await screen.findByText("Cake totals unavailable");
+  expect(screen.getByRole("link", { name: /0\s*Total orders/ })).toBeTruthy();
+  expect(screen.queryByText("Pending quotations")).toBeNull();
+  failed = false;
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(
+    await screen.findByRole("link", { name: /0\s*Pending quotations/ }),
+  ).toBeTruthy();
+});
+it("does not load or show cake overview cards when custom cakes are disabled", async () => {
+  state.cakes = false;
+  vi.mocked(api.request).mockResolvedValue({ items: [], total: 0 });
+  mount();
+  await screen.findByText("No orders yet");
+  expect(api.request).not.toHaveBeenCalledWith("/me/cake-bookings/summary");
+  expect(screen.queryByText("Cake bookings")).toBeNull();
+  expect(screen.queryByText("Pending quotations")).toBeNull();
+});

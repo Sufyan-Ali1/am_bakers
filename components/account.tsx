@@ -341,6 +341,19 @@ export function Account({ profileOnly = false }: { profileOnly?: boolean }) {
     enabled: !!user && user.role === "customer" && !profileOnly,
     refetchInterval: config.features.live_order_tracking ? 15000 : false,
   });
+  const cakeSummary = useQuery({
+    queryKey: ["private", "account-cake-summary", user?.id],
+    queryFn: () =>
+      api.request<components["CustomerCakeSummary"]>(
+        "/me/cake-bookings/summary",
+      ),
+    enabled:
+      !!user &&
+      user.role === "customer" &&
+      !profileOnly &&
+      config.features.custom_cake_booking,
+    refetchInterval: config.features.live_order_tracking ? 15000 : false,
+  });
   const active = orders.data?.items.filter(
     (order) => !["completed", "cancelled", "rejected"].includes(order.status),
   ).length;
@@ -428,26 +441,61 @@ export function Account({ profileOnly = false }: { profileOnly?: boolean }) {
             )}
           </div>
           <QueryState query={orders} loading={<AccountCardsLoading />} />
-          {orders.data && (
-            <div className="account-stats" aria-label="Order overview">
-              <Link href="/account/orders" className="account-stat">
-                <StoreIcon name="basket" width="42" height="42" />
-                <div>
-                  <strong>{orders.data.total}</strong>
-                  <span>Total orders</span>
-                </div>
-              </Link>
-              <Link href="/account/orders" className="account-stat">
-                <StoreIcon name="truck" width="42" height="42" />
-                <div>
-                  <strong>{active}</strong>
-                  <span>
-                    {orders.data.total > 50
-                      ? "Active in latest 50 orders"
-                      : "Active orders"}
-                  </span>
-                </div>
-              </Link>
+          {config.features.custom_cake_booking && (
+            <QueryState
+              query={cakeSummary}
+              loading={
+                <span className="sr-only" role="status">
+                  Loading cake bookings…
+                </span>
+              }
+            />
+          )}
+          {(orders.data || cakeSummary.data) && (
+            <div className="account-stats" aria-label="Account overview">
+              {orders.data && (
+                <>
+                  <Link href="/account/orders" className="account-stat">
+                    <StoreIcon name="basket" width="42" height="42" />
+                    <div>
+                      <strong>{orders.data.total}</strong>
+                      <span>Total orders</span>
+                    </div>
+                  </Link>
+                  <Link href="/account/orders" className="account-stat">
+                    <StoreIcon name="truck" width="42" height="42" />
+                    <div>
+                      <strong>{active}</strong>
+                      <span>
+                        {orders.data.total > 50
+                          ? "Active in latest 50 orders"
+                          : "Active orders"}
+                      </span>
+                    </div>
+                  </Link>
+                </>
+              )}
+              {config.features.custom_cake_booking && cakeSummary.data && (
+                <>
+                  <Link href="/account/cakes" className="account-stat">
+                    <StoreIcon name="cake" width="42" height="42" />
+                    <div>
+                      <strong>{cakeSummary.data.total_bookings}</strong>
+                      <span>Cake bookings</span>
+                    </div>
+                  </Link>
+                  <Link
+                    href="/account/cakes?status=quoted"
+                    className="account-stat"
+                  >
+                    <StoreIcon name="clock" width="42" height="42" />
+                    <div>
+                      <strong>{cakeSummary.data.pending_quotations}</strong>
+                      <span>Pending quotations</span>
+                    </div>
+                  </Link>
+                </>
+              )}
             </div>
           )}
           <section className="account-panel">

@@ -10,7 +10,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { CakeOptions } from "./cake-options";
 import { StoreIcon } from "./icons";
 import { AccountCardsLoading } from "./account-loading";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ApiError } from "@retail/api-client";
 import { useQuery } from "@tanstack/react-query";
 import type { components } from "@retail/types";
@@ -702,10 +702,14 @@ function CakeForm() {
 }
 export function Cakes() {
   const { user, config } = useStore();
+  const params = useSearchParams();
+  const pendingQuotes = params.get("status") === "quoted";
   const q = useQuery({
-    queryKey: ["private", "cakes"],
+    queryKey: ["private", "cakes", user?.id, pendingQuotes ? "quoted" : "all"],
     queryFn: () =>
-      api.request<components["BookingResponse"][]>("/cake-bookings"),
+      api.request<components["BookingResponse"][]>(
+        pendingQuotes ? "/cake-bookings?status=quoted" : "/cake-bookings",
+      ),
     enabled: !!user && config.features.custom_cake_booking,
     refetchInterval: config.features.live_order_tracking ? 15000 : false,
   });
@@ -720,13 +724,20 @@ export function Cakes() {
     <AccountShell section="cakes">
       <section className="account-panel account-list-panel">
         <div className="account-panel-heading">
-          <h2>Cake requests</h2>
+          <h2>{pendingQuotes ? "Pending quotations" : "Cake requests"}</h2>
           <Link className="button" href="/cakes">
             Request a custom cake
           </Link>
         </div>
         <div className="orders-tools">
-          <span role="status">{q.data ? `${q.data.length} requests` : ""}</span>
+          {pendingQuotes && (
+            <Link href="/account/cakes">View all cake bookings</Link>
+          )}
+          <span role="status">
+            {q.data
+              ? `${q.data.length} ${pendingQuotes ? "pending quotations" : "requests"}`
+              : ""}
+          </span>
           <button
             className="quiet"
             disabled={q.isFetching}
@@ -738,14 +749,20 @@ export function Cakes() {
         <div
           className="account-list-scroll"
           role="region"
-          aria-label="Cake requests"
+          aria-label={pendingQuotes ? "Pending quotations" : "Cake requests"}
           tabIndex={0}
         >
           <QueryState query={q} loading={<AccountCardsLoading />} />
           {!q.isError && q.data?.length === 0 && (
             <Empty
-              title="No cake requests yet"
-              text="Create a custom cake request for your next celebration."
+              title={
+                pendingQuotes ? "No pending quotations" : "No cake requests yet"
+              }
+              text={
+                pendingQuotes
+                  ? "Quotations awaiting your acceptance will appear here."
+                  : "Create a custom cake request for your next celebration."
+              }
             />
           )}
           <div className="account-history-cards">

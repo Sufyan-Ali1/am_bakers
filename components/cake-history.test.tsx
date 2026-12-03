@@ -8,7 +8,7 @@ import { Cakes } from "./cakes";
 import { api } from "./store";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({}),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 vi.mock("./store", async (original) => ({
   ...(await original<typeof import("./store")>()),
@@ -33,6 +33,7 @@ function mount() {
   );
 }
 afterEach(() => {
+  window.history.replaceState({}, "", "/");
   cleanup();
   cache.clear();
   vi.resetAllMocks();
@@ -88,4 +89,18 @@ it("distinguishes loading, failed and empty requests and supports retry and refr
   vi.mocked(api.request).mockResolvedValue([booking]);
   fireEvent.click(screen.getByRole("button", { name: "Refresh requests" }));
   await screen.findByRole("link", { name: /Vanilla · 2 pounds/ });
+});
+
+it("opens the pending quotation view from the overview card", async () => {
+  window.history.replaceState({}, "", "/account/cakes?status=quoted");
+  vi.mocked(api.request).mockResolvedValue([booking]);
+  mount();
+  await screen.findByRole("heading", { name: "Pending quotations" });
+  await screen.findByRole("link", { name: /Vanilla · 2 pounds/ });
+  expect(api.request).toHaveBeenCalledWith("/cake-bookings?status=quoted");
+  expect(
+    screen
+      .getByRole("link", { name: "View all cake bookings" })
+      .getAttribute("href"),
+  ).toBe("/account/cakes");
 });

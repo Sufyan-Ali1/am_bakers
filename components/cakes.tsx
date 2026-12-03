@@ -113,8 +113,8 @@ function CakeForm() {
       setError("Choose JPG, PNG or WebP images.");
       return;
     }
-    if (incoming.some((file) => file.size > 5 * 1024 * 1024)) {
-      setError("Each image must be no larger than 5 MiB.");
+    if (incoming.some((file) => file.size > 4 * 1024 * 1024)) {
+      setError("Each image must be no larger than 4 MiB.");
       return;
     }
     setReferences((previous) => [...previous, ...incoming]);
@@ -203,8 +203,8 @@ function CakeForm() {
                 throw new Error("Choose up to five reference images.");
               const media = [];
               for (const file of selected) {
-                if (file.size > 5 * 1024 * 1024)
-                  throw new Error("Each image must be no larger than 5 MiB.");
+                if (file.size > 4 * 1024 * 1024)
+                  throw new Error("Each image must be no larger than 4 MiB.");
                 const body = new FormData();
                 body.set("file", file);
                 const asset = await api.request<components["UploadResponse"]>(
@@ -537,7 +537,7 @@ function CakeForm() {
                   </strong>
                 </span>
                 <span className="fine">
-                  Up to five private images, 5 MiB each. Only you and authorized
+                  Up to five private images, 4 MiB each. Only you and authorized
                   staff can access them.
                 </span>
               </label>

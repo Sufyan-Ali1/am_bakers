@@ -262,6 +262,7 @@ export function createApiClient(options: ClientOptions) {
 
 export { eventSchema } from "@retail/validation";
 export interface RealtimeOptions {
+  realtimeBaseUrl?: string;
   client: ReturnType<typeof createApiClient>;
   baseUrl: string;
   onEvent: (event: import("@retail/types").RetailEvent) => void;
@@ -288,7 +289,10 @@ export function subscribeRealtime(options: RealtimeOptions): () => void {
         { method: "POST", body: "{}" },
       );
       if (stopped) return;
-      const url = new URL(options.baseUrl.replace(/\/$/, "") + "/realtime");
+      const url = new URL(
+        (options.realtimeBaseUrl ?? options.baseUrl).replace(/\/$/, "") +
+          "/realtime",
+      );
       url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
       url.searchParams.set("ticket", ticket);
       socket = (options.socketFactory ?? ((value) => new WebSocket(value)))(

@@ -24,8 +24,14 @@ export function assetUrl(
   apiBase: string,
 ): string | undefined {
   if (!path) return undefined;
-  const url = new URL(path, apiBase);
+  const relative = apiBase.startsWith("/");
+  const url = new URL(
+    path,
+    relative ? new URL(apiBase, "https://assets.invalid") : apiBase,
+  );
   if (!["http:", "https:"].includes(url.protocol))
     throw new Error("Unsafe asset URL");
-  return url.toString();
+  return relative && url.origin === "https://assets.invalid"
+    ? url.pathname + url.search + url.hash
+    : url.toString();
 }

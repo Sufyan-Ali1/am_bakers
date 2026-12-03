@@ -418,3 +418,23 @@ it("accepts a configured 3D cake hero without changing static or layered banner 
     }).content.banners[0]?.presentation,
   ).toBe("3d-cake");
 });
+
+describe("relative frontend asset paths", () => {
+  it("keeps protected media on the frontend and public Cloudinary images absolute", () => {
+    expect(assetUrl("/api/v1/media/example/private", "/api/v1")).toBe(
+      "/api/v1/media/example/private",
+    );
+    expect(assetUrl("/branding/logo.png", "/api/v1")).toBe(
+      "/branding/logo.png",
+    );
+    expect(
+      assetUrl(
+        "https://res.cloudinary.com/cloud/image/upload/product.png",
+        "/api/v1",
+      ),
+    ).toBe("https://res.cloudinary.com/cloud/image/upload/product.png");
+    expect(() => assetUrl("javascript:alert(1)", "/api/v1")).toThrow(
+      "Unsafe asset URL",
+    );
+  });
+});

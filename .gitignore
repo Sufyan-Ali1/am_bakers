@@ -43,3 +43,8 @@ test-results/
 
 # Isolated local storefront builds
 apps/website/.next-*/
+
+!.env.production.example
+
+# Isolated Next verification output
+.next-*/

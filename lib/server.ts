@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import type { BusinessConfig } from "@retail/types";
 import { assetUrl } from "@retail/utils";
 import { defaultApiBase } from "@retail/business-config";
-export const base = process.env.NEXT_PUBLIC_API_URL ?? defaultApiBase;
+export const base =
+  process.env.BACKEND_API_URL ??
+  process.env.NEXT_PUBLIC_API_URL ??
+  defaultApiBase;
 export async function read<T>(path: string): Promise<T> {
   const response = await fetch(base + path, { cache: "no-store" });
   if (!response.ok)

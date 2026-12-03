@@ -28,7 +28,8 @@ import { HeaderActions } from "./header-actions";
 import { ShopMenu } from "./shop-menu";
 import type { ShopNavigationData } from "../lib/shop-navigation-types";
 import { StoreIcon } from "./icons";
-import { base } from "../lib/server";
+import { defaultApiBase } from "@retail/business-config";
+const base = "/api/v1";
 let refresh: Promise<void> | undefined;
 export const api = createApiClient({
   channel: "website",
@@ -253,6 +254,10 @@ function StoreInner({
     return subscribeRealtime({
       client: api,
       baseUrl: base,
+      realtimeBaseUrl:
+        process.env.NEXT_PUBLIC_REALTIME_URL ??
+        process.env.NEXT_PUBLIC_API_URL ??
+        defaultApiBase,
       onEvent: () => {
         api.invalidateConfig();
         void cache.invalidateQueries();
